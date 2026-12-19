@@ -39,23 +39,27 @@ function validateClaimsShape(claims) {
   if (!claims || typeof claims !== "object" || Array.isArray(claims) || !sameKeys(claims, CLAIM_KEYS)) {
     return false;
   }
+  const scopesAreUniqueAndSorted =
+    Array.isArray(claims.scopes) &&
+    new Set(claims.scopes).size === claims.scopes.length &&
+    claims.scopes.every((scope, index) => index === 0 || claims.scopes[index - 1] < scope);
   return (
     claims.v === 1 &&
-    typeof claims.id === "string" &&
-    typeof claims.issuer === "string" &&
-    typeof claims.subject === "string" &&
-    typeof claims.audience === "string" &&
-    Array.isArray(claims.scopes) &&
+    typeof claims.id === "string" && claims.id.length > 0 &&
+    typeof claims.issuer === "string" && claims.issuer.length > 0 &&
+    typeof claims.subject === "string" && claims.subject.length > 0 &&
+    typeof claims.audience === "string" && claims.audience.length > 0 &&
+    scopesAreUniqueAndSorted &&
     claims.scopes.length > 0 &&
     claims.scopes.every((scope) => typeof scope === "string" && SCOPE_PATTERN.test(scope) && !scope.includes("*")) &&
     Number.isSafeInteger(claims.issuedAt) &&
     Number.isSafeInteger(claims.notBefore) &&
     Number.isSafeInteger(claims.expiresAt) &&
     claims.expiresAt > claims.notBefore &&
-    typeof claims.nonce === "string" &&
-    typeof claims.keyId === "string" &&
-    (claims.parentId === null || typeof claims.parentId === "string") &&
-    (claims.parentHash === null || typeof claims.parentHash === "string") &&
+    typeof claims.nonce === "string" && claims.nonce.length > 0 &&
+    typeof claims.keyId === "string" && claims.keyId.length > 0 &&
+    (claims.parentId === null || (typeof claims.parentId === "string" && claims.parentId.length > 0)) &&
+    (claims.parentHash === null || (typeof claims.parentHash === "string" && claims.parentHash.length > 0)) &&
     Number.isSafeInteger(claims.depth) &&
     claims.depth >= 0 &&
     typeof claims.allowDelegation === "boolean"
@@ -70,6 +74,8 @@ export class TrustBridgeRuntime {
     maxDelegationDepth = 4
   } = {}) {
     if (!cryptoApi || !cryptoApi.subtle) throw new Error("Web Crypto is required.");
+    if (!Number.isSafeInteger(maxLifetimeMs) || maxLifetimeMs < 1) throw new TypeError("maxLifetimeMs must be a positive safe integer.");
+    if (!Number.isSafeInteger(maxDelegationDepth) || maxDelegationDepth < 0) throw new TypeError("maxDelegationDepth must be a non-negative safe integer.");
     this.cryptoApi = cryptoApi;
     this.clock = clock;
     this.maxLifetimeMs = maxLifetimeMs;
@@ -132,8 +138,11 @@ export class TrustBridgeRuntime {
       throw new Error("Issuer, subject, and audience must be registered agent identities.");
     }
     if (issuerId === subjectId) throw new Error("Self-delegation is rejected.");
+    if (typeof allowDelegation !== "boolean") throw new TypeError("allowDelegation must be an explicit boolean.");
+    if (!Array.isArray(parentChain)) throw new TypeError("parentChain must be an array.");
     const grantedScopes = validateScopes(scopes);
     const now = this.clock();
+    if (!Number.isSafeInteger(now)) throw new Error("Verifier clock must return a safe integer timestamp.");
     if (!Number.isSafeInteger(expiresInMs) || expiresInMs <= 0 || expiresInMs > this.maxLifetimeMs) {
       throw new Error("Requested delegation lifetime exceeds the configured maximum.");
     }
@@ -143,7 +152,7 @@ export class TrustBridgeRuntime {
     let expiresAt = now + expiresInMs;
     let parentHash = null;
     if (parentChain.length > 0) {
-      const parentCheck = await this.verifyDelegationChain(parentChain, {
+      const parentCheck = await this.#verifyDelegationChain(parentChain, {
         expectedAudience: audience,
         allowIntermediateSubject: true
       });
@@ -175,7 +184,7 @@ export class TrustBridgeRuntime {
       parentId: parent ? parent.id : null,
       parentHash,
       depth,
-      allowDelegation: Boolean(allowDelegation)
+      allowDelegation
     };
     const signature = await signCanonical(issuer.privateKey, claims, this.cryptoApi);
     const envelope = { claims, signature };
@@ -197,12 +206,21 @@ export class TrustBridgeRuntime {
     return envelope;
   }
 
-  async verifyDelegationChain(chain, {
+  async verifyDelegationChain(chain, { expectedAudience, requiredScope = null } = {}) {
+    return this.#verifyDelegationChain(chain, {
+      expectedAudience,
+      requiredScope,
+      allowIntermediateSubject: false
+    });
+  }
+
+  async #verifyDelegationChain(chain, {
     expectedAudience,
     requiredScope = null,
-    now = this.clock(),
     allowIntermediateSubject = false
   } = {}) {
+    const now = this.clock();
+    if (!Number.isSafeInteger(now)) return fail("invalid_verifier_clock");
     if (!Array.isArray(chain) || chain.length < 1 || chain.length > this.maxDelegationDepth + 1) {
       return fail("invalid_chain_length");
     }
@@ -210,12 +228,13 @@ export class TrustBridgeRuntime {
     let parentClaims = null;
     for (let index = 0; index < chain.length; index += 1) {
       const envelope = chain[index];
-      if (!envelope || typeof envelope !== "object" || !sameKeys(envelope, ["claims", "signature"])) {
+      if (!envelope || typeof envelope !== "object" || !sameKeys(envelope, ["claims", "signature"]) || typeof envelope.signature !== "string") {
         return fail("invalid_envelope", { index });
       }
       const claims = envelope.claims;
       if (!validateClaimsShape(claims)) return fail("invalid_claims", { index });
       if (claims.depth !== index) return fail("depth_discontinuity", { index });
+      if (claims.expiresAt - claims.issuedAt > this.maxLifetimeMs) return fail("maximum_lifetime_exceeded", { delegationId: claims.id });
       if (this.revocations.isRevoked(claims.id)) return fail("revoked", { delegationId: claims.id });
       if (now < claims.notBefore) return fail("not_yet_valid", { delegationId: claims.id });
       if (now >= claims.expiresAt) return fail("expired", { delegationId: claims.id });
@@ -243,7 +262,11 @@ export class TrustBridgeRuntime {
         if (!parentClaims.allowDelegation) return fail("subdelegation_not_permitted");
         if (!isSubset(claims.scopes, parentClaims.scopes)) return fail("scope_escalation");
         if (claims.audience !== parentClaims.audience) return fail("audience_changed");
-        if (claims.expiresAt > parentClaims.expiresAt || claims.notBefore < parentClaims.notBefore) {
+        if (
+          claims.issuedAt < parentClaims.issuedAt ||
+          claims.notBefore < parentClaims.notBefore ||
+          claims.expiresAt > parentClaims.expiresAt
+        ) {
           return fail("child_validity_exceeds_parent");
         }
       }

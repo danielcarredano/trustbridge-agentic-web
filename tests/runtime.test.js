@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { canonicalize } from "../src/canonical-json.js";
+import { signCanonical } from "../src/crypto.js";
 import { TrustBridgeRuntime } from "../src/runtime.js";
 
 async function createWorld() {
@@ -75,6 +76,17 @@ test("rejects an expired delegation chain", async () => {
   assert.equal(decision.reason, "expired");
 });
 
+test("verification ignores caller-supplied time and uses the runtime clock", async () => {
+  const world = await createWorld();
+  world.state.now += 5 * 60 * 1000;
+  const decision = await world.runtime.verifyDelegationChain(world.chain, {
+    expectedAudience: world.supplier.id,
+    now: world.state.now - 60 * 60 * 1000
+  });
+  assert.equal(decision.valid, false);
+  assert.equal(decision.reason, "expired");
+});
+
 test("rejects an audience mismatch", async () => {
   const world = await createWorld();
   const decision = await world.runtime.verifyDelegationChain(world.chain, {
@@ -97,6 +109,22 @@ test("rejects scope escalation when a delegated agent tries to issue a child", a
     }),
     /scope escalation/
   );
+});
+
+test("rejects a maliciously signed child that widens the parent's scope set", async () => {
+  const world = await createWorld();
+  const claims = { ...world.child.claims, scopes: ["catalog:read", "payment:approve"] };
+  const signature = await signCanonical(
+    world.runtime.identities.get(world.router.id).privateKey,
+    claims,
+    webcrypto
+  );
+  const forgedChild = { claims, signature };
+  const decision = await world.runtime.verifyDelegationChain([world.root, forgedChild], {
+    expectedAudience: world.supplier.id
+  });
+  assert.equal(decision.valid, false);
+  assert.equal(decision.reason, "scope_escalation");
 });
 
 test("rejects child grants when the parent disallows sub-delegation", async () => {
@@ -170,15 +198,27 @@ test("audit chain detects event tampering", async () => {
   assert.equal(result.reason, "event_hash_mismatch");
 });
 
-test("rejects a child token with a broken parent hash", async () => {
+test("rejects a child whose parent hash is invalid even with a valid child signature", async () => {
   const world = await createWorld();
-  const broken = {
-    claims: { ...world.child.claims, parentHash: "not-the-parent-hash" },
-    signature: world.child.signature
-  };
+  const claims = { ...world.child.claims, parentHash: "not-the-parent-hash" };
+  const signature = await signCanonical(
+    world.runtime.identities.get(world.router.id).privateKey,
+    claims,
+    webcrypto
+  );
+  const broken = { claims, signature };
   const decision = await world.runtime.verifyDelegationChain([world.root, broken], {
     expectedAudience: world.supplier.id
   });
   assert.equal(decision.valid, false);
-  assert.equal(decision.reason, "invalid_signature");
+  assert.equal(decision.reason, "parent_hash_mismatch");
+});
+
+test("rejects a reordered or disconnected delegation chain", async () => {
+  const world = await createWorld();
+  const decision = await world.runtime.verifyDelegationChain([world.child, world.root], {
+    expectedAudience: world.supplier.id
+  });
+  assert.equal(decision.valid, false);
+  assert.equal(decision.reason, "depth_discontinuity");
 });
