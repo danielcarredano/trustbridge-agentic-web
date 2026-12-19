@@ -1,0 +1,66 @@
+{
+  "$schema": "./schemas/agent-network.schema.json",
+  "networkVersion": "trustbridge/0.1",
+  "name": "TrustBridge Reference Agent Network",
+  "description": "A buyer, routing intermediary, and supplier demonstrate chained delegation with least-privilege attenuation.",
+  "manifest": "./agent-manifest.json",
+  "agents": [
+    {
+      "id": "buyer",
+      "name": "Buyer Agent",
+      "role": "authority-root",
+      "description": "Starts the transaction and grants bounded authority to a routing intermediary.",
+      "manifest": "./agent-manifest.json",
+      "identityMode": "session-local-webcrypto"
+    },
+    {
+      "id": "router",
+      "name": "Routing Agent",
+      "role": "delegated-intermediary",
+      "description": "Receives a limited grant and may issue a narrower child delegation.",
+      "manifest": "./agent-manifest.json",
+      "identityMode": "session-local-webcrypto"
+    },
+    {
+      "id": "supplier",
+      "name": "Supplier Agent",
+      "role": "audience-and-leaf-subject",
+      "description": "Receives the final attenuated authority for the catalog-read demonstration.",
+      "manifest": "./agent-manifest.json",
+      "identityMode": "session-local-webcrypto"
+    }
+  ],
+  "delegationEdges": [
+    {
+      "from": "buyer",
+      "to": "router",
+      "audience": "supplier",
+      "maximumScopes": ["catalog:read", "quote:request"],
+      "maySubdelegate": true
+    },
+    {
+      "from": "router",
+      "to": "supplier",
+      "audience": "supplier",
+      "maximumScopes": ["catalog:read"],
+      "maySubdelegate": false
+    }
+  ],
+  "actions": [
+    {
+      "scope": "catalog:read",
+      "description": "Read the supplier's public product catalog.",
+      "risk": "low"
+    },
+    {
+      "scope": "quote:request",
+      "description": "Request a quote without committing a purchase.",
+      "risk": "medium"
+    },
+    {
+      "scope": "payment:approve",
+      "description": "Approve a payment; deliberately excluded from the child grant.",
+      "risk": "high"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "trustbridge-agentic-web",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Browser-native agent identity, scoped delegation, cascading revocation, and verifiable evidence.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate": "node scripts/validate-manifests.js",
+    "check": "npm test && npm run validate"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trustbridge.example/schemas/agent-network.schema.json",
+  "title": "TrustBridge Agent Network",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["networkVersion", "name", "manifest", "agents", "delegationEdges", "actions"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "networkVersion": { "const": "trustbridge/0.1" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "manifest": { "type": "string" },
+    "agents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "role", "description", "manifest", "identityMode"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "description": { "type": "string" },
+          "manifest": { "type": "string" },
+          "identityMode": { "type": "string" }
+        }
+      }
+    },
+    "delegationEdges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to", "audience", "maximumScopes", "maySubdelegate"],
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "audience": { "type": "string" },
+          "maximumScopes": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+          "maySubdelegate": { "type": "boolean" }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "description", "risk"],
+        "properties": {
+          "scope": { "type": "string" },
+          "description": { "type": "string" },
+          "risk": { "enum": ["low", "medium", "high"] }
+        }
+      }
+    }
+  }
+}
