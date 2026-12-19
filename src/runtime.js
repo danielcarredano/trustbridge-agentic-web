@@ -261,7 +261,16 @@ export class TrustBridgeRuntime {
   }
 
   async authorizeRequest(chain, { audience, scope, action } = {}) {
-    if (!scope || !action || scope !== action) return fail("action_scope_mismatch");
+    if (!scope || !action || scope !== action) {
+      const denied = fail("action_scope_mismatch");
+      await this.audit.append({
+        type: "authorization.denied",
+        actor: audience ?? "unknown",
+        subject: chain?.length ? chain[chain.length - 1]?.claims?.subject ?? null : null,
+        details: { action: action ?? null, scope: scope ?? null, reason: denied.reason }
+      });
+      return { ...denied, authorized: false };
+    }
     const decision = await this.verifyDelegationChain(chain, {
       expectedAudience: audience,
       requiredScope: scope
