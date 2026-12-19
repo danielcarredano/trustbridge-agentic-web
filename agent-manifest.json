@@ -1,0 +1,67 @@
+{
+  "$schema": "./schemas/agent-manifest.schema.json",
+  "manifestVersion": "trustbridge/0.1",
+  "name": "TrustBridge Demo Network",
+  "description": "Browser-native demonstration of cryptographic agent identity, attenuated delegation, audience binding, cascading revocation, and tamper-evident audit evidence.",
+  "homepage": "./",
+  "agentNetwork": "./agent-network.json",
+  "identity": {
+    "algorithm": "ECDSA-P256-SHA256",
+    "keyFormat": "JWK",
+    "keyDiscovery": "session-local-webcrypto",
+    "privateKeyHandling": "non-exportable-memory-only"
+  },
+  "delegation": {
+    "format": "trustbridge-delegation-v1",
+    "canonicalization": "trustbridge-canonical-json-v1",
+    "signatureEncoding": "base64url",
+    "requiredClaims": [
+      "v",
+      "id",
+      "issuer",
+      "subject",
+      "audience",
+      "scopes",
+      "issuedAt",
+      "notBefore",
+      "expiresAt",
+      "nonce",
+      "keyId",
+      "parentId",
+      "parentHash",
+      "depth",
+      "allowDelegation"
+    ],
+    "wildcardScopes": false,
+    "maximumLifetimeSeconds": 900,
+    "maximumDelegationDepth": 4
+  },
+  "runtime": {
+    "mode": "browser-native",
+    "cryptography": "Web Crypto API",
+    "entrypoint": "./src/app.js",
+    "requiresSecureContext": true
+  },
+  "capabilities": [
+    "agent-identity",
+    "signed-delegation",
+    "scope-attenuation",
+    "audience-binding",
+    "time-bounded-authority",
+    "cascading-revocation",
+    "hash-chained-audit"
+  ],
+  "securityProfile": {
+    "audienceMustMatchLeafSubject": true,
+    "childScopesMustBeSubset": true,
+    "childExpiryCannotExceedParent": true,
+    "subdelegationRequiresExplicitPermission": true,
+    "revokingParentInvalidatesDescendants": true,
+    "localDemoOnly": true
+  },
+  "limitations": [
+    "The demo trust registry is local to one browser session.",
+    "No remote key-discovery, distributed revocation service, durable storage, or cross-origin message transport is implemented yet.",
+    "This MVP is a protocol demonstration, not a production identity provider or authorization service."
+  ]
+}

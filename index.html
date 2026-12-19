@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2c">
+  <meta name="description" content="TrustBridge is a browser-native agent identity, scoped delegation, revocation, and evidence demo.">
+  <title>TrustBridge — Agent trust, verifiable</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2359d4b3' d='M32 3 57 13v17c0 16-10 25-25 31C17 55 7 46 7 30V13z'/%3E%3Cpath fill='%23101a2c' d='m19 32 8 8 18-19-4-4-14 15-4-4z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="TrustBridge home">
+      <span class="brand-mark" aria-hidden="true">T</span>
+      <span>trustbridge<span class="brand-dot">.</span></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#architecture">Architecture</a>
+      <a href="#demo">Live demo</a>
+      <a href="./agent-manifest.json" target="_blank" rel="noreferrer">Agent manifest ↗</a>
+      <a class="nav-github" href="https://github.com/danielcarredano/trustbridge-agentic-web" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> BROWSER-NATIVE TRUST LAYER</div>
+        <h1>Agents can delegate.<br><span>Trust must travel with them.</span></h1>
+        <p class="hero-lede">TrustBridge gives agent-to-agent actions a verifiable chain of identity, scoped authority, and revocation — directly in the browser, with cryptographic evidence at every step.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#demo">Run the trust demo <span aria-hidden="true">→</span></a>
+          <a class="button button-quiet" href="#architecture">Explore the model</a>
+        </div>
+        <div class="hero-proof">
+          <span><i class="proof-dot"></i> Web Crypto API</span>
+          <span><i class="proof-dot"></i> Signed delegations</span>
+          <span><i class="proof-dot"></i> Cascading revocation</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-label="Illustration of a verified delegation chain">
+        <div class="visual-orbit orbit-large"></div>
+        <div class="visual-orbit orbit-small"></div>
+        <div class="chain-card chain-buyer">
+          <span class="node-icon">B</span><span><b>Buyer agent</b><small>Root authority</small></span><span class="node-check">✓</span>
+        </div>
+        <div class="chain-link link-one"><span>signed grant</span></div>
+        <div class="chain-card chain-broker">
+          <span class="node-icon node-indigo">R</span><span><b>Routing agent</b><small>Attenuated scope</small></span><span class="node-check">✓</span>
+        </div>
+        <div class="chain-link link-two"><span>child grant</span></div>
+        <div class="chain-card chain-supplier">
+          <span class="node-icon node-blue">S</span><span><b>Supplier agent</b><small>Allowed action</small></span><span class="node-check">✓</span>
+        </div>
+        <div class="visual-caption"><span class="caption-shield">✓</span> Every hop is signed and verifiable</div>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="TrustBridge properties">
+      <div><strong>01</strong><span>Identity</span><small>Cryptographic agent keys</small></div>
+      <div><strong>02</strong><span>Delegation</span><small>Least-privilege capability chains</small></div>
+      <div><strong>03</strong><span>Revocation</span><small>Parent-to-child invalidation</small></div>
+      <div><strong>04</strong><span>Evidence</span><small>Hash-chained audit records</small></div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="section-heading">
+        <div class="eyebrow">THE TRUST MODEL</div>
+        <h2>Authority is explicit.<br><span>Every hop is accountable.</span></h2>
+        <p>TrustBridge treats agent authority as a verifiable object — not an assumption carried in a prompt or a trusted network connection.</p>
+      </div>
+      <div class="principle-grid">
+        <article class="principle-card">
+          <div class="principle-number">01 / IDENTITY</div>
+          <div class="principle-icon">⌘</div>
+          <h3>Prove who is acting</h3>
+          <p>Each demo agent receives a Web Crypto P-256 key pair. Private keys are non-exportable and remain in memory; public keys identify the signing authority.</p>
+          <span class="card-tag">ECDSA · SHA-256</span>
+        </article>
+        <article class="principle-card">
+          <div class="principle-number">02 / DELEGATION</div>
+          <div class="principle-icon icon-violet">⇢</div>
+          <h3>Constrain what they can do</h3>
+          <p>Signed grants bind issuer, holder, audience, explicit scopes, validity, and parent provenance. Child grants may only narrow authority.</p>
+          <span class="card-tag">Scope · audience · expiry</span>
+        </article>
+        <article class="principle-card">
+          <div class="principle-number">03 / REVOCATION</div>
+          <div class="principle-icon icon-amber">⊘</div>
+          <h3>Stop authority at its source</h3>
+          <p>Revoking a parent grant propagates through its descendants. A once-valid child credential no longer authorizes an action.</p>
+          <span class="card-tag">Cascading invalidation</span>
+        </article>
+        <article class="principle-card">
+          <div class="principle-number">04 / EVIDENCE</div>
+          <div class="principle-icon icon-cyan">⌁</div>
+          <h3>Keep proof of the decision</h3>
+          <p>Identity, issuance, authorization, and revocation events form a SHA-256 hash chain that can be exported and independently checked.</p>
+          <span class="card-tag">Tamper-evident log</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="demo-section" id="demo">
+      <div class="demo-intro">
+        <div class="eyebrow"><span class="pulse"></span> INTERACTIVE PROOF</div>
+        <h2>See the trust chain<br><span>break safely.</span></h2>
+        <p>Run a three-agent scenario. A buyer grants a routing agent limited authority; the router narrows it for a supplier. The demo verifies a valid action, rejects an attempted privilege expansion, then revokes the parent and proves the child can no longer act.</p>
+        <div class="demo-note"><span>ⓘ</span><p>Keys are generated locally in this browser session. No private key or demo transaction is sent to a server.</p></div>
+      </div>
+      <div class="demo-console">
+        <div class="console-top">
+          <div class="console-lights"><i></i><i></i><i></i></div>
+          <span>TRUSTBRIDGE / LIVE SIMULATION</span>
+          <span class="console-version">v0.1</span>
+        </div>
+        <div class="console-content">
+          <div class="console-status-row">
+            <div><span class="status-label">NETWORK</span><strong id="network-status">Ready to initialize</strong></div>
+            <span id="run-status" class="status-pill status-idle">IDLE</span>
+          </div>
+          <button class="button button-primary run-button" id="run-demo">Generate identities &amp; run scenario <span aria-hidden="true">→</span></button>
+          <div class="scenario-steps" aria-live="polite">
+            <div class="scenario-step" id="step-identity"><span class="step-icon">01</span><div><b>Generate identities</b><small>Buyer · Router · Supplier</small></div><span class="step-state">WAITING</span></div>
+            <div class="scenario-step" id="step-delegation"><span class="step-icon">02</span><div><b>Issue signed delegation chain</b><small>Buyer → Router → Supplier</small></div><span class="step-state">WAITING</span></div>
+            <div class="scenario-step" id="step-authorize"><span class="step-icon">03</span><div><b>Authorize a scoped action</b><small>catalog:read · expected allow</small></div><span class="step-state">WAITING</span></div>
+            <div class="scenario-step" id="step-attack"><span class="step-icon">04</span><div><b>Reject privilege expansion</b><small>payment:approve · expected deny</small></div><span class="step-state">WAITING</span></div>
+            <div class="scenario-step" id="step-revoke"><span class="step-icon">05</span><div><b>Revoke the parent grant</b><small>Child authority must cascade</small></div><span class="step-state">WAITING</span></div>
+          </div>
+          <div class="console-output">
+            <div class="output-heading"><span>EXECUTION EVIDENCE</span><span id="evidence-count">0 EVENTS</span></div>
+            <ol id="event-log" class="event-log"><li class="empty-log">Run the scenario to generate cryptographic evidence.</li></ol>
+          </div>
+          <div class="console-footer">
+            <div><span class="footer-dot"></span><span id="integrity-status">Audit integrity not yet checked</span></div>
+            <button id="export-evidence" class="export-button" disabled>Export evidence ↓</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-cta">
+      <div>
+        <div class="eyebrow">OPEN FOUNDATION</div>
+        <h2>Trust should be <span>verifiable by design.</span></h2>
+        <p>Explore the manifest, inspect the source, and help shape an interoperable trust layer for the agentic web.</p>
+      </div>
+      <div class="cta-links">
+        <a class="button button-primary" href="./agent-network.json" target="_blank" rel="noreferrer">View agent network ↗</a>
+        <a class="button button-quiet" href="https://github.com/danielcarredano/trustbridge-agentic-web" target="_blank" rel="noreferrer">Explore source ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <a class="brand" href="./"><span class="brand-mark">T</span><span>trustbridge<span class="brand-dot">.</span></span></a>
+    <span>Browser-native agent trust · Open MVP foundation</span>
+    <span>Built for an interoperable agentic web.</span>
+  </footer>
+</body>
+</html>
